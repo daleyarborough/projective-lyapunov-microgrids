@@ -1,4 +1,6 @@
 import Mathlib.Tactic
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.Deriv.Inv
 import Spec
 import SinBounds
 import CertTree
@@ -183,7 +185,10 @@ theorem V_pos_on_omega {u1 u2 : ℝ} (h : inOmega u1 u2) (hne : u1 ≠ u1s ∨ u
     have := denom_pos_on_safe (omega_subset_safe h); linarith
   exact div_pos (quad_pos hne) hL
 
-/-! ### 3. Universal Geometric Obstruction for All Quadratic Lyapunov Functions -/
+/-! ### 3. Symmetrized-Polytope Inclusion (benchmark case of the quadratic obstruction)
+
+This is only the box inclusion for this benchmark. The general ellipsoid
+ceiling (paper Theorem 3.1 / Corollary 3.2) is a paper proof, not Lean. -/
 
 theorem symmetrized_obstruction {u1 u2 : ℝ}
     (h_fwd : inSafePolytope benchmarkParams u1 u2)
@@ -207,6 +212,60 @@ noncomputable def dVdu1 (u1 u2 : ℝ) : ℝ :=
 noncomputable def dVdu2 (u1 u2 : ℝ) : ℝ :=
   (denomL u1 u2 * (-(7 / 10 : ℝ) * (u1 - u1s) + 3 * (u2 - u2s)) -
    (1 / 10 : ℝ) * quadN u1 u2) / (denomL u1 u2) ^ 2
+
+
+lemma hasDerivAt_V_u1 {u1 u2 : ℝ} (h : inOmega u1 u2) :
+    HasDerivAt (fun x => V_proj x u2) (dVdu1 u1 u2) u1 := by
+  have hL : denomL u1 u2 ≠ 0 := by
+    have := denom_pos_on_safe (omega_subset_safe h); linarith
+  have hN : HasDerivAt (fun x => quadN x u2)
+      ((3 / 2 : ℝ) * (u1 - u1s) - (7 / 10 : ℝ) * (u2 - u2s)) u1 := by
+    unfold quadN
+    have h1 : HasDerivAt (fun x => (3 / 4 : ℝ) * (x - u1s) ^ 2)
+        ((3 / 4 : ℝ) * (2 * (u1 - u1s) ^ 1 * 1)) u1 :=
+      (((hasDerivAt_id u1).sub_const u1s).pow 2).const_mul (3 / 4 : ℝ)
+    have h2 : HasDerivAt (fun x => (7 / 10 : ℝ) * (x - u1s) * (u2 - u2s))
+        (((7 / 10 : ℝ) * 1) * (u2 - u2s)) u1 :=
+      ((((hasDerivAt_id u1).sub_const u1s).const_mul (7 / 10 : ℝ)).mul_const (u2 - u2s))
+    have h3 : HasDerivAt (fun _ : ℝ => (3 / 2 : ℝ) * (u2 - u2s) ^ 2) 0 u1 :=
+      hasDerivAt_const u1 _
+    convert (h1.sub h2).add h3 using 1; ring
+  have hD : HasDerivAt (fun x => denomL x u2) (-3 : ℝ) u1 := by
+    unfold denomL
+    have h1 : HasDerivAt (fun _ : ℝ => (1 : ℝ)) 0 u1 := hasDerivAt_const u1 _
+    have h2 : HasDerivAt (fun x => (3 : ℝ) * (x - u1s)) ((3 : ℝ) * 1) u1 :=
+      ((hasDerivAt_id u1).sub_const u1s).const_mul (3 : ℝ)
+    have h3 : HasDerivAt (fun _ : ℝ => (1 / 10 : ℝ) * (u2 - u2s)) 0 u1 :=
+      hasDerivAt_const u1 _
+    convert (h1.sub h2).add h3 using 1; ring
+  unfold V_proj dVdu1
+  convert hN.div hD hL using 1; ring
+
+lemma hasDerivAt_V_u2 {u1 u2 : ℝ} (h : inOmega u1 u2) :
+    HasDerivAt (fun y => V_proj u1 y) (dVdu2 u1 u2) u2 := by
+  have hL : denomL u1 u2 ≠ 0 := by
+    have := denom_pos_on_safe (omega_subset_safe h); linarith
+  have hN : HasDerivAt (fun y => quadN u1 y)
+      (-(7 / 10 : ℝ) * (u1 - u1s) + 3 * (u2 - u2s)) u2 := by
+    unfold quadN
+    have h1 : HasDerivAt (fun _ : ℝ => (3 / 4 : ℝ) * (u1 - u1s) ^ 2) 0 u2 :=
+      hasDerivAt_const u2 _
+    have h2 : HasDerivAt (fun y => (7 / 10 : ℝ) * (u1 - u1s) * (y - u2s))
+        ((7 / 10 : ℝ) * (u1 - u1s) * 1) u2 :=
+      ((hasDerivAt_id u2).sub_const u2s).const_mul ((7 / 10 : ℝ) * (u1 - u1s))
+    have h3 : HasDerivAt (fun y => (3 / 2 : ℝ) * (y - u2s) ^ 2)
+        ((3 / 2 : ℝ) * (2 * (u2 - u2s) ^ 1 * 1)) u2 :=
+      (((hasDerivAt_id u2).sub_const u2s).pow 2).const_mul (3 / 2 : ℝ)
+    convert (h1.sub h2).add h3 using 1; ring
+  have hD : HasDerivAt (fun y => denomL u1 y) (1 / 10 : ℝ) u2 := by
+    unfold denomL
+    have h1 : HasDerivAt (fun _ : ℝ => (1 : ℝ) - 3 * (u1 - u1s)) 0 u2 :=
+      hasDerivAt_const u2 _
+    have h2 : HasDerivAt (fun y => (1 / 10 : ℝ) * (y - u2s)) ((1 / 10 : ℝ) * 1) u2 :=
+      ((hasDerivAt_id u2).sub_const u2s).const_mul (1 / 10 : ℝ)
+    convert h1.add h2 using 1; ring
+  unfold V_proj dVdu2
+  convert hN.div hD hL using 1; ring
 
 noncomputable def vdotNum (u1 u2 : ℝ) : ℝ :=
   let F1 := f1 benchmarkParams u1 u2
@@ -729,6 +788,8 @@ theorem checkTree_sound (t : CertTree) (I1 I2 : FPInterval)
     · exact ihl I1 ⟨I2.lo, mid⟩ h1_b ⟨h2_b.1, le_trans hhi h2_b.2⟩ hl u1 u2 hu1 ⟨hu2.1, hle⟩ hOm hne
     · exact ihr I1 ⟨mid, I2.hi⟩ h1_b ⟨le_trans h2_b.1 hlo, h2_b.2⟩ hr u1 u2 hu1 ⟨hge, hu2.2⟩ hOm hne
 
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 2000000 in
 /-- Pure kernel verification of the 342-leaf fixed-point `Int` proof tree (no `native_decide`). -/
 theorem certTree_verified :
     checkTree certTree ⟨-1200000, 1200000⟩ ⟨-1200000, 1200000⟩ = true := by
@@ -757,12 +818,35 @@ noncomputable def certified_3bus_envelope : CertifiedEnvelope3 benchmarkParams w
   h_eq_in := eq_in_omega
   h_eq_zero := V_eq_zero
   h_pos := fun _ _ h hne => V_pos_on_omega h hne
+  h_sublevel := fun u1 u2 h => by
+    unfold V_proj
+    have hL : (0 : ℝ) < denomL u1 u2 := by
+      have := denom_pos_on_safe (omega_subset_safe h); linarith
+    exact (div_le_iff₀ hL).mpr h
   h_safe := fun _ _ h => omega_subset_safe h
+  h_dVdu1 := fun _ _ h => hasDerivAt_V_u1 h
+  h_dVdu2 := fun _ _ h => hasDerivAt_V_u2 h
   h_lie_neg := fun u1 u2 h hne => by
     rw [lie_eq_vdotNum_div]
     have hL : (0 : ℝ) < denomL u1 u2 := by
       have := denom_pos_on_safe (omega_subset_safe h); linarith
     exact div_neg_of_neg_of_pos (lie_deriv_neg h hne) (sq_pos_of_pos hL)
+
+/-- `Ω` is exactly the sublevel set `{V_proj ≤ c}` on the half-plane where the
+    denominator `L = 1 - wᵀΔu` is positive (the domain on which `V_proj` is the
+    stated rational function). -/
+theorem omega_iff_sublevel (u1 u2 : ℝ) :
+    inOmega u1 u2 ↔ 0 < denomL u1 u2 ∧ V_proj u1 u2 ≤ c_val := by
+  constructor
+  · intro h
+    have hL : (0 : ℝ) < denomL u1 u2 := by
+      have := denom_pos_on_safe (omega_subset_safe h); linarith
+    exact ⟨hL, by unfold V_proj; exact (div_le_iff₀ hL).mpr h⟩
+  · rintro ⟨hL, hV⟩
+    unfold V_proj at hV
+    exact (div_le_iff₀ hL).mp hV
+
+#print axioms omega_iff_sublevel
 
 #print axioms certified_3bus_envelope
 #print axioms symmetrized_obstruction

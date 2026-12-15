@@ -1,6 +1,7 @@
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Data.Fin.Basic
 import Mathlib.Data.Real.Basic
+import Mathlib.Analysis.Calculus.Deriv.Basic
 
 /-!
 # Corrected Specification: Cyclic Droop-Controlled Microgrid Stability Envelope
@@ -74,7 +75,10 @@ structure CertifiedEnvelope3 (p : Ring3Params) where
   h_eq_in : inOmega p.u1_eq p.u2_eq
   h_eq_zero : V p.u1_eq p.u2_eq = 0
   h_pos : ∀ u1 u2, inOmega u1 u2 → (u1 ≠ p.u1_eq ∨ u2 ≠ p.u2_eq) → 0 < V u1 u2
+  h_sublevel : ∀ u1 u2, inOmega u1 u2 → V u1 u2 ≤ c
   h_safe : ∀ u1 u2, inOmega u1 u2 → inSafePolytope p u1 u2
+  h_dVdu1 : ∀ u1 u2, inOmega u1 u2 → HasDerivAt (fun x => V x u2) (dVdu1 u1 u2) u1
+  h_dVdu2 : ∀ u1 u2, inOmega u1 u2 → HasDerivAt (fun y => V u1 y) (dVdu2 u1 u2) u2
   h_lie_neg : ∀ u1 u2, inOmega u1 u2 → (u1 ≠ p.u1_eq ∨ u2 ≠ p.u2_eq) →
     dVdu1 u1 u2 * f1 p u1 u2 + dVdu2 u1 u2 * f2 p u1 u2 < 0
 
