@@ -2,7 +2,7 @@
 # Binary Space-Partition Witness Tree (r₀ = 0.01)
 
 Auto-generated exact fixed-point `Int` (`S = 1_000_000`) partition of
-`[-1.2, 1.2] × [-1.2, 1.2]` certifying `vdotNum u1 u2 ≤ 0` on
+`[-1.2, 1.2] × [-1.2, 1.2]` certifying `vdotNum u1 u2 < 0` on
 `Ω_c \ B(u*, 0.01)`. Checked by Lean 4's kernel via `decide` (zero `sorry`,
 zero `native_decide`).
 -/

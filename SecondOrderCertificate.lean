@@ -1,4 +1,6 @@
 import Mathlib.Tactic
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.Deriv.Inv
 import SinBounds
 import CertTree
 import CertTree2ndOrder
@@ -47,7 +49,10 @@ structure CertifiedSecondOrder where
   h_eq_in : inOmega ds 0
   h_eq_zero : V ds 0 = 0
   h_pos : ∀ δ ω, inOmega δ ω → (δ ≠ ds ∨ ω ≠ 0) → 0 < V δ ω
+  h_sublevel : ∀ δ ω, inOmega δ ω → V δ ω ≤ c
   h_safe : ∀ δ ω, inOmega δ ω → inSafeBox2 δ ω
+  h_dVd1 : ∀ δ ω, inOmega δ ω → HasDerivAt (fun x => V x ω) (dVd1 δ ω) δ
+  h_dVd2 : ∀ δ ω, inOmega δ ω → HasDerivAt (fun y => V δ y) (dVd2 δ ω) ω
   h_lie_neg : ∀ δ ω, inOmega δ ω → (δ ≠ ds ∨ ω ≠ 0) →
     dVd1 δ ω * f1_2nd δ ω + dVd2 δ ω * f2_2nd δ ω < 0
 
@@ -178,6 +183,52 @@ noncomputable def dV2d1 (δ ω : ℝ) : ℝ :=
 noncomputable def dV2d2 (δ ω : ℝ) : ℝ :=
   (denomL2 δ ω * ((7 / 10 : ℝ) * (δ - ds) + (19 / 5 : ℝ) * ω) + (1 / 2 : ℝ) * quadN2 δ ω) /
   (denomL2 δ ω) ^ 2
+
+
+lemma hasDerivAt_V2_d {δ ω : ℝ} (h : inOmega2 δ ω) :
+    HasDerivAt (fun x => V2 x ω) (dV2d1 δ ω) δ := by
+  have hL : denomL2 δ ω ≠ 0 := by
+    have := omega2_denom_ge h; linarith only [this]
+  have hN : HasDerivAt (fun x => quadN2 x ω) (2 * (δ - ds) + (7 / 10 : ℝ) * ω) δ := by
+    unfold quadN2
+    have h1 : HasDerivAt (fun x => (x - ds) ^ 2) (2 * (δ - ds) ^ 1 * 1) δ :=
+      ((hasDerivAt_id δ).sub_const ds).pow 2
+    have h2 : HasDerivAt (fun x => (7 / 10 : ℝ) * (x - ds) * ω) (((7 / 10 : ℝ) * 1) * ω) δ :=
+      ((((hasDerivAt_id δ).sub_const ds).const_mul (7 / 10 : ℝ)).mul_const ω)
+    have h3 : HasDerivAt (fun _ : ℝ => (19 / 10 : ℝ) * ω ^ 2) 0 δ :=
+      hasDerivAt_const δ _
+    convert (h1.add h2).add h3 using 1; ring
+  have hD : HasDerivAt (fun x => denomL2 x ω) (-(31 / 10 : ℝ)) δ := by
+    unfold denomL2
+    have h1 : HasDerivAt (fun _ : ℝ => (1 : ℝ)) 0 δ := hasDerivAt_const δ _
+    have h2 : HasDerivAt (fun x => (31 / 10 : ℝ) * (x - ds)) ((31 / 10 : ℝ) * 1) δ :=
+      ((hasDerivAt_id δ).sub_const ds).const_mul (31 / 10 : ℝ)
+    have h3 : HasDerivAt (fun _ : ℝ => (1 / 2 : ℝ) * ω) 0 δ := hasDerivAt_const δ _
+    convert (h1.sub h2).sub h3 using 1; ring
+  unfold V2 dV2d1
+  convert hN.div hD hL using 1; ring
+
+lemma hasDerivAt_V2_w {δ ω : ℝ} (h : inOmega2 δ ω) :
+    HasDerivAt (fun y => V2 δ y) (dV2d2 δ ω) ω := by
+  have hL : denomL2 δ ω ≠ 0 := by
+    have := omega2_denom_ge h; linarith only [this]
+  have hN : HasDerivAt (fun y => quadN2 δ y) ((7 / 10 : ℝ) * (δ - ds) + (19 / 5 : ℝ) * ω) ω := by
+    unfold quadN2
+    have h1 : HasDerivAt (fun _ : ℝ => (δ - ds) ^ 2) 0 ω := hasDerivAt_const ω _
+    have h2 : HasDerivAt (fun y => (7 / 10 : ℝ) * (δ - ds) * y) ((7 / 10 : ℝ) * (δ - ds) * 1) ω :=
+      (hasDerivAt_id ω).const_mul ((7 / 10 : ℝ) * (δ - ds))
+    have h3 : HasDerivAt (fun y => (19 / 10 : ℝ) * y ^ 2) ((19 / 10 : ℝ) * (2 * ω ^ 1 * 1)) ω :=
+      ((hasDerivAt_id ω).pow 2).const_mul (19 / 10 : ℝ)
+    convert (h1.add h2).add h3 using 1; ring
+  have hD : HasDerivAt (fun y => denomL2 δ y) (-(1 / 2 : ℝ)) ω := by
+    unfold denomL2
+    have h1 : HasDerivAt (fun _ : ℝ => (1 : ℝ) - (31 / 10 : ℝ) * (δ - ds)) 0 ω :=
+      hasDerivAt_const ω _
+    have h2 : HasDerivAt (fun y => (1 / 2 : ℝ) * y) ((1 / 2 : ℝ) * 1) ω :=
+      (hasDerivAt_id ω).const_mul (1 / 2 : ℝ)
+    convert h1.sub h2 using 1; ring
+  unfold V2 dV2d2
+  convert hN.div hD hL using 1; ring
 
 noncomputable def vdotNum2 (δ ω : ℝ) : ℝ :=
   let F1 := f1_2nd δ ω
@@ -765,7 +816,13 @@ noncomputable def certified_2nd_order_envelope : CertifiedSecondOrder where
   h_eq_in := eq_in_omega2
   h_eq_zero := V2_eq_zero
   h_pos := fun _ _ h hne => V2_pos_on_omega h hne
+  h_sublevel := fun δ ω h => by
+    unfold V2
+    have hL : (0 : ℝ) < denomL2 δ ω := by have := omega2_denom_ge h; linarith only [this]
+    exact (div_le_iff₀ hL).mpr h
   h_safe := fun _ _ h => omega2_subset_safe h
+  h_dVd1 := fun _ _ h => hasDerivAt_V2_d h
+  h_dVd2 := fun _ _ h => hasDerivAt_V2_w h
   h_lie_neg := fun δ ω h hne => by
     rw [lie2_eq_vdotNum_div]
     have hL : (0 : ℝ) < denomL2 δ ω := by have := omega2_denom_ge h; linarith only [this]
