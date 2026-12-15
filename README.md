@@ -13,6 +13,7 @@ Inside the Lean 4 kernel, the two certificates (`certified_3bus_envelope` and `c
 - Equilibrium membership and $V(x^*) = 0$;
 - Strict positivity $V(x) > 0$ on $\Omega_c \setminus \{x^*\}$;
 - Sublevel inclusion `h_sublevel` ($x \in \Omega_c \implies V(x) \le c$) and safety polytope containment $\Omega_c \subseteq \mathcal{S}$ via exact rational S-lemma SOS witnesses;
+- $\Omega_c$ is exactly the sublevel set: `omega_iff_sublevel` and `omega2_iff_sublevel` prove $x \in \Omega_c \iff L(x) > 0 \wedge V(x) \le c$ for each benchmark. (The generic structures `CertifiedEnvelope3` / `CertifiedSecondOrder` take `inOmega` as a parameter and require only $\Omega \subseteq \{V \le c\}$; the exact characterization is proved for the two benchmark instances, not by the structures themselves.)
 - Quotient-rule partial derivatives tied directly to $V$ via Mathlib `HasDerivAt` (`h_dVdu1`, `h_dVdu2` and `h_dVd1`, `h_dVd2`);
 - Strict Lie-derivative decay $\nabla V(x) \cdot f(x) < 0$ on $\Omega_c \setminus \{x^*\}$ via an analytic Taylor–Lagrange proof near $x^*$ and a kernel-verified fixed-point `Int` interval tree (`by decide`).
 
@@ -42,12 +43,14 @@ python3 scripts/certify_lyapunov.py
 python3 scripts/certify_second_order.py --emit-lean CertTree2ndOrder.lean
 ```
 
-All four main theorems report strictly the three standard Lean 4 axioms:
+The main theorems report strictly the three standard Lean 4 axioms:
 ```text
 'DroopMicrogrid.Benchmark3Bus.certified_3bus_envelope' depends on axioms: [propext, Classical.choice, Quot.sound]
 'DroopMicrogrid.Benchmark3Bus.symmetrized_obstruction' depends on axioms: [propext, Classical.choice, Quot.sound]
 'DroopMicrogrid.SecondOrder.certified_2nd_order_envelope' depends on axioms: [propext, Classical.choice, Quot.sound]
 'DroopMicrogrid.SecondOrder.symmetrized_obstruction_2nd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DroopMicrogrid.Benchmark3Bus.omega_iff_sublevel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DroopMicrogrid.SecondOrder.omega2_iff_sublevel' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
 ## Repository Contents

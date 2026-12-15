@@ -828,6 +828,21 @@ noncomputable def certified_2nd_order_envelope : CertifiedSecondOrder where
     have hL : (0 : ℝ) < denomL2 δ ω := by have := omega2_denom_ge h; linarith only [this]
     exact div_neg_of_neg_of_pos (lie_deriv_neg_2nd h hne) (sq_pos_of_pos hL)
 
+
+/-- `Ω₂` is exactly the sublevel set `{V2 ≤ c}` on the half-plane where the
+    denominator `L₂` is positive. -/
+theorem omega2_iff_sublevel (δ ω : ℝ) :
+    inOmega2 δ ω ↔ 0 < denomL2 δ ω ∧ V2 δ ω ≤ c2_val := by
+  constructor
+  · intro h
+    have hL : (0 : ℝ) < denomL2 δ ω := by have := omega2_denom_ge h; linarith only [this]
+    exact ⟨hL, by unfold V2; exact (div_le_iff₀ hL).mpr h⟩
+  · rintro ⟨hL, hV⟩
+    unfold V2 at hV
+    exact (div_le_iff₀ hL).mp hV
+
+#print axioms omega2_iff_sublevel
+
 #print axioms certified_2nd_order_envelope
 #print axioms symmetrized_obstruction_2nd
 

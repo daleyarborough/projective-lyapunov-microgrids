@@ -185,7 +185,10 @@ theorem V_pos_on_omega {u1 u2 : ℝ} (h : inOmega u1 u2) (hne : u1 ≠ u1s ∨ u
     have := denom_pos_on_safe (omega_subset_safe h); linarith
   exact div_pos (quad_pos hne) hL
 
-/-! ### 3. Universal Geometric Obstruction for All Quadratic Lyapunov Functions -/
+/-! ### 3. Symmetrized-Polytope Inclusion (benchmark case of the quadratic obstruction)
+
+This is only the box inclusion for this benchmark. The general ellipsoid
+ceiling (paper Theorem 3.1 / Corollary 3.2) is a paper proof, not Lean. -/
 
 theorem symmetrized_obstruction {u1 u2 : ℝ}
     (h_fwd : inSafePolytope benchmarkParams u1 u2)
@@ -828,6 +831,22 @@ noncomputable def certified_3bus_envelope : CertifiedEnvelope3 benchmarkParams w
     have hL : (0 : ℝ) < denomL u1 u2 := by
       have := denom_pos_on_safe (omega_subset_safe h); linarith
     exact div_neg_of_neg_of_pos (lie_deriv_neg h hne) (sq_pos_of_pos hL)
+
+/-- `Ω` is exactly the sublevel set `{V_proj ≤ c}` on the half-plane where the
+    denominator `L = 1 - wᵀΔu` is positive (the domain on which `V_proj` is the
+    stated rational function). -/
+theorem omega_iff_sublevel (u1 u2 : ℝ) :
+    inOmega u1 u2 ↔ 0 < denomL u1 u2 ∧ V_proj u1 u2 ≤ c_val := by
+  constructor
+  · intro h
+    have hL : (0 : ℝ) < denomL u1 u2 := by
+      have := denom_pos_on_safe (omega_subset_safe h); linarith
+    exact ⟨hL, by unfold V_proj; exact (div_le_iff₀ hL).mpr h⟩
+  · rintro ⟨hL, hV⟩
+    unfold V_proj at hV
+    exact (div_le_iff₀ hL).mp hV
+
+#print axioms omega_iff_sublevel
 
 #print axioms certified_3bus_envelope
 #print axioms symmetrized_obstruction
