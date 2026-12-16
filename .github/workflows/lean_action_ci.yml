@@ -1,0 +1,56 @@
+name: Lean 4 Build & Axiom Check
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install elan
+        run: |
+          curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch Mathlib cache, build Lean 4 proofs, and enforce axiom audit
+        run: |
+          lake exe cache get
+          lake build | tee build.log
+          python3 - <<'PY'
+          import re, sys
+          log = open("build.log", encoding="utf-8").read()
+          if re.search(r"sorryAx|ofReduceBool", log):
+              sys.exit("ERROR: Forbidden axiom (sorryAx or Lean.ofReduceBool) found in build output!")
+          norm = " ".join(log.split())
+          expected = [
+              "DroopMicrogrid.Benchmark3Bus.certified_3bus_envelope",
+              "DroopMicrogrid.Benchmark3Bus.symmetrized_obstruction",
+              "DroopMicrogrid.Benchmark3Bus.omega_iff_sublevel",
+              "DroopMicrogrid.SecondOrder.certified_2nd_order_envelope",
+              "DroopMicrogrid.SecondOrder.symmetrized_obstruction_2nd",
+              "DroopMicrogrid.SecondOrder.omega2_iff_sublevel",
+          ]
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          for thm in expected:
+              m = re.search(rf"'{re.escape(thm)}' depends on axioms: \[([^\]]*)\]", norm)
+              if not m:
+                  sys.exit(f"ERROR: Missing #print axioms output for {thm}")
+              axioms = {a.strip() for a in m.group(1).split(",") if a.strip()}
+              if not axioms.issubset(allowed):
+                  sys.exit(f"ERROR: Non-standard axioms for {thm}: {axioms - allowed}")
+          print("All 6 Lean 4 theorems verified with strictly standard axioms.")
+          PY
+
+      - name: Verify exact-rational SOS witnesses and deterministic tree regeneration
+        run: |
+          python3 scripts/certify_lyapunov.py --emit-lean /tmp/CertTree.check.lean
+          diff -u CertTree.lean /tmp/CertTree.check.lean
+          python3 scripts/certify_second_order.py --emit-lean /tmp/CertTree2ndOrder.check.lean
+          diff -u CertTree2ndOrder.lean /tmp/CertTree2ndOrder.check.lean

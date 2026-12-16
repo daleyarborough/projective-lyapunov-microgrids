@@ -1,5 +1,6 @@
 # Projective Rational Lyapunov Envelopes for Droop-Controlled Microgrids
 
+[![Lean 4 CI](https://github.com/joshua-d-marcus/projective-lyapunov-microgrids/actions/workflows/lean_action_ci.yml/badge.svg)](https://github.com/joshua-d-marcus/projective-lyapunov-microgrids/actions/workflows/lean_action_ci.yml)
 [![Lean 4](https://img.shields.io/badge/Lean%204-v4.16.0-blue)](https://lean-lang.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
@@ -38,8 +39,8 @@ Inside the Lean 4 kernel, the two certificates (`certified_3bus_envelope` and `c
 lake exe cache get
 lake build
 
-# 2. (Optional) Run the independent Python synthesis & tree generators:
-python3 scripts/certify_lyapunov.py
+# 2. (Optional) Run the independent Python stdlib verifiers & deterministic tree generators:
+python3 scripts/certify_lyapunov.py --emit-lean CertTree.lean
 python3 scripts/certify_second_order.py --emit-lean CertTree2ndOrder.lean
 ```
 
@@ -60,7 +61,8 @@ The main theorems report strictly the three standard Lean 4 axioms:
 - `SinBounds.lean` — Verified Taylor–Lagrange bounds on $\sin/\cos$ and sound fixed-point `Int` interval arithmetic.
 - `CertTree.lean`, `ProjectiveCertificate.lean` — Benchmark 1 proof tree and Lean 4 certificate.
 - `CertTree2ndOrder.lean`, `SecondOrderCertificate.lean` — Benchmark 2 chunked proof tree and Lean 4 certificate.
-- `scripts/certify_lyapunov.py`, `scripts/certify_second_order.py` — Independent Python synthesis and tree generators.
+- `scripts/certify_lyapunov.py`, `scripts/certify_second_order.py` — Independent Python stdlib exact-rational SOS verifiers and deterministic Lean tree generators.
+- `.github/workflows/lean_action_ci.yml` — GitHub Actions CI workflow running `lake build`, enforcing the standard-axioms audit, and running both Python verifiers.
 - `lean-toolchain`, `lakefile.lean`, `lake-manifest.json` — Pins Lean 4 & Mathlib4 `v4.16.0`.
 - `LICENSE` — MIT License.
 

@@ -106,6 +106,49 @@ def verify_exact_sos():
     # Q = [[1, 7/20], [7/20, 19/10]], w = (31/10, 1/2)
     detQ = Fraction(1) * Fraction(19, 10) - Fraction(7, 20) ** 2
     assert detQ == Fraction(711, 400)
+
+    def margin_E2(d: Fraction, om: Fraction) -> Fraction:
+        N2 = (d - ds) ** 2 + Fraction(7, 10) * (d - ds) * om + Fraction(19, 10) * om ** 2
+        L2 = 1 - Fraction(31, 10) * (d - ds) - Fraction(1, 2) * om
+        return c * L2 - N2
+
+    sample_pts = [
+        (Fraction(0), Fraction(0)),
+        (Fraction(1), Fraction(0)),
+        (Fraction(0), Fraction(1)),
+        (Fraction(1), Fraction(1)),
+        (Fraction(-2, 5), Fraction(3, 7)),
+        (ds, Fraction(0)),
+    ]
+    for d, om in sample_pts:
+        E2 = margin_E2(d, om)
+        L2 = 1 - Fraction(31, 10) * (d - ds) - Fraction(1, 2) * om
+        assert g - d - Fraction(44, 87) * E2 == (
+            Fraction(44, 87) * (d + Fraction(7, 20) * om - Fraction(12591, 11000)) ** 2
+            + Fraction(2607, 2900) * (om + Fraction(15079, 130350)) ** 2
+            + Fraction(3530647, 236259375)
+        )
+        assert g + d - Fraction(44, 87) * E2 == (
+            Fraction(44, 87) * (d + Fraction(7, 20) * om + Fraction(9159, 11000)) ** 2
+            + Fraction(2607, 2900) * (om - Fraction(35671, 130350)) ** 2
+            + Fraction(64180522, 236259375)
+        )
+        assert g - om - Fraction(29, 79) * E2 == (
+            Fraction(29, 79) * (d + Fraction(7, 20) * om - Fraction(39, 250)) ** 2
+            + Fraction(261, 400) * (om - Fraction(435716, 515475)) ** 2
+            + Fraction(1804011202, 5090315625)
+        )
+        assert g + om - Fraction(29, 79) * E2 == (
+            Fraction(29, 79) * (d + Fraction(7, 20) * om - Fraction(39, 250)) ** 2
+            + Fraction(261, 400) * (om + Fraction(354284, 515475)) ** 2
+            + Fraction(2608152202, 5090315625)
+        )
+        assert L2 - Fraction(1, 10) - Fraction(121, 79) * E2 == (
+            Fraction(121, 79) * (d + Fraction(7, 20) * om - Fraction(70663, 60500)) ** 2
+            + Fraction(1089, 400) * (om + Fraction(6799, 238975)) ** 2
+            + Fraction(2052161, 39006250)
+        )
+    print("  [PASS] All 5 exact rational S-lemma SOS polynomial identities hold over Q[delta, omega]")
     # w^T Q^{-1} w
     qinv = [[Fraction(19, 10) / detQ, -Fraction(7, 20) / detQ],
             [-Fraction(7, 20) / detQ, Fraction(1) / detQ]]
