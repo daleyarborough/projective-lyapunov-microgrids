@@ -847,3 +847,6 @@ theorem omega2_iff_sublevel (δ ω : ℝ) :
 #print axioms symmetrized_obstruction_2nd
 
 end DroopMicrogrid.SecondOrder
+
+/-- Scratch demo only: a deliberately false lemma that nothing depends on. -/
+theorem ci_gate_demo : (1 : Nat) = 2 := rfl
